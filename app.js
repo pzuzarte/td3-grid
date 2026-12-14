@@ -132,6 +132,8 @@ function cleanLibrary(items) {
     name: item.name.slice(0, 40) || "Untitled",
     pattern: TD3.cleanPattern(item.pattern),
     saved: typeof item.saved === "string" ? item.saved : new Date().toISOString(),
+    // Its file's path in the library folder, so it's matched to it again after a reload.
+    ...(typeof item.file === "string" && item.file ? { file: item.file } : {}),
     ...starAndTags(item),
   }));
 }
@@ -1157,46 +1159,178 @@ function hear(item) {
 // Favourites and tags shown, and the search. See library-tags.js.
 const libraryFilter = LibraryTags.filter();
 
+/* The library window shows the library folder and the folders inside it on the left, and
+   the patterns in the chosen one on the right. dir is the folder's path, "" for the top,
+   or null for every pattern. The panel beside the grid lists the favourites. */
+const browser = { dir: null };
+const { baseOf, dirOf } = SoundFolder;
+const dirOfEntry = (item) => (item.file ? dirOf(item.file) : "");
+const steps = (item) => `${item.pattern.length} steps${item.pattern.triplet ? ", triplets" : ""}`;
+
+function loadButton(item, details) {
+  const load = document.createElement("button");
+  load.type = "button";
+  load.className = "load";
+  load.textContent = item.name;
+  load.title = `Load "${item.name}" into the grid. Saved ${item.saved.slice(0, 10)}.`;
+  if (details) {
+    const small = document.createElement("small");
+    small.textContent = details;
+    load.append(small);
+  }
+  const pills = LibraryTags.pills(item);
+  if (pills) load.append(pills);
+  return load;
+}
+
+const starFor = (item) => LibraryTags.star(Boolean(item.favourite), item.name, () => changeStarAndTags(item, { favourite: !item.favourite }));
+
+function smallButton(label, title, onClick) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = label;
+  if (title) button.title = title;
+  button.onclick = onClick;
+  return button;
+}
+
 function renderLibrary() {
-  libraryFilter.words = $("search").value;
-  LibraryTags.bar($("library-tags"), libraryFilter, library, renderLibrary);
-  const shown = library.filter((item) => LibraryTags.matches(libraryFilter, item.name, item));
-  $("library-empty").hidden = shown.length > 0;
-  $("library-empty").textContent = library.length
-    ? "No library patterns match."
+  renderFavourites();
+  renderBrowser();
+  renderPreviewButtons();
+}
+
+function renderFavourites() {
+  const favourites = library.filter((item) => item.favourite).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" }));
+  $("favourites-empty").hidden = favourites.length > 0;
+  $("favourites-empty").textContent = library.length
+    ? "No favourites yet. Open Browse library and click the star beside a pattern to keep it here."
     : "No saved patterns yet. Save one, or read a group from the TD-3.";
+  $("favourites").replaceChildren(...favourites.map((item) => {
+    const row = document.createElement("li");
+    row.classList.toggle("current", item.id === state.libraryId);
+    const load = loadButton(item, dirOfEntry(item));
+    load.onclick = () => loadFromLibrary(item);
+    row.append(starFor(item), load, hearButton(`browser:${item.id}`, item.pattern, item.name));
+    return row;
+  }));
+}
+
+function folderButton(dir, label, count, depth) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.style.paddingLeft = `${8 + depth * 14}px`;
+  button.setAttribute("aria-current", String(browser.dir === dir));
+  const name = document.createElement("span");
+  name.textContent = label;
+  const number = document.createElement("small");
+  number.textContent = String(count);
+  button.append(name, number);
+  button.onclick = () => {
+    browser.dir = dir;
+    renderBrowser();
+  };
+  // Patterns dragged from the list onto a folder move into it.
+  if (dir !== null && folder.status === "ready") {
+    button.ondragover = (event) => {
+      if (!event.dataTransfer.types.includes("text/td3-pattern")) return;
+      event.preventDefault();
+      button.classList.add("drop");
+    };
+    button.ondragleave = () => button.classList.remove("drop");
+    button.ondrop = (event) => {
+      event.preventDefault();
+      button.classList.remove("drop");
+      const item = library.find((entry) => entry.id === event.dataTransfer.getData("text/td3-pattern"));
+      if (item) moveToFolder(item, dir);
+    };
+  }
+  return button;
+}
+
+function renderBrowser() {
+  const ready = folder.status === "ready";
+  const folders = ready ? folder.folders : [];
+  if (browser.dir !== null && browser.dir !== "" && !folders.includes(browser.dir)) browser.dir = null;
+  const inDir = (dir) => library.filter((item) => dirOfEntry(item) === dir).length;
+  const within = (dir) => library.filter((item) => dirOfEntry(item) === dir || dirOfEntry(item).startsWith(`${dir}/`)).length;
+  $("browser-tree").replaceChildren(
+    folderButton(null, "All patterns", library.length, 0),
+    folderButton("", ready ? folder.folder.name : "In this browser", inDir(""), 0),
+    ...folders.map((dir) => folderButton(dir, baseOf(dir), within(dir), dir.split("/").length)),
+  );
+  $("browser-new-folder").disabled = !ready;
+
+  libraryFilter.words = $("search").value;
+  const here = browser.dir === null ? library : library.filter((item) => dirOfEntry(item) === browser.dir);
+  LibraryTags.bar($("library-tags"), libraryFilter, here, renderLibrary);
+  const shown = here.filter((item) => LibraryTags.matches(libraryFilter, item.name, item))
+    .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" }));
+  $("library-empty").hidden = shown.length > 0;
+  $("library-empty").textContent = !library.length
+    ? "No saved patterns yet. Save one, or read a group from the TD-3."
+    : here.length ? "No patterns here match." : "No patterns in this folder yet. Drag one onto it, or use Move to.";
+  const places = ["", ...folders];
   $("library").replaceChildren(...shown.map((item) => {
     const row = document.createElement("li");
     row.classList.toggle("current", item.id === state.libraryId);
-    const load = document.createElement("button");
-    load.type = "button";
-    load.className = "load";
-    load.textContent = item.name;
-    load.title = `Load "${item.name}" into the grid. Saved ${item.saved.slice(0, 10)}.`;
-    load.onclick = () => loadFromLibrary(item);
-    const pills = LibraryTags.pills(item);
-    if (pills) load.append(pills);
-    const star = LibraryTags.star(Boolean(item.favourite), item.name, () => changeStarAndTags(item, { favourite: !item.favourite }));
-    const tags = document.createElement("button");
-    tags.type = "button";
-    tags.textContent = "Tags";
-    tags.title = "Edit this pattern's tags";
-    tags.onclick = () => {
-      const answer = LibraryTags.ask(item.name, item, LibraryTags.counts(library).map((entry) => entry.tag));
-      if (answer !== null) changeStarAndTags(item, { tags: answer });
+    const where = browser.dir === null && dirOfEntry(item) ? `${dirOfEntry(item)}, ` : "";
+    const load = loadButton(item, `${where}${steps(item)}, saved ${item.saved.slice(0, 10)}`);
+    load.onclick = () => {
+      loadFromLibrary(item);
+      $("browser").close();
     };
-    const rename = document.createElement("button");
-    rename.type = "button";
-    rename.textContent = "Rename";
-    rename.onclick = () => renameInLibrary(item);
-    const remove = document.createElement("button");
-    remove.type = "button";
-    remove.textContent = "Delete";
-    remove.onclick = () => deleteFromLibrary(item);
-    row.append(star, load, hearButton(`browser:${item.id}`, item.pattern, item.name), tags, rename, remove);
+    const parts = [starFor(item), load, hearButton(`browser:${item.id}`, item.pattern, item.name),
+      smallButton("Tags", "Edit this pattern's tags", () => {
+        const answer = LibraryTags.ask(item.name, item, LibraryTags.counts(library).map((entry) => entry.tag));
+        if (answer !== null) changeStarAndTags(item, { tags: answer });
+      })];
+    if (ready && item.file && places.length > 1) {
+      row.draggable = true;
+      row.ondragstart = (event) => {
+        event.dataTransfer.setData("text/td3-pattern", item.id);
+        event.dataTransfer.effectAllowed = "move";
+      };
+      const move = document.createElement("select");
+      move.title = "Move this pattern into another folder";
+      move.append(new Option("Move to\u2026", ""), ...places.filter((dir) => dir !== dirOfEntry(item))
+        .map((dir) => new Option(dir ? dir.replaceAll("/", " / ") : `${folder.folder.name} (top)`, `>${dir}`)));
+      move.onchange = () => {
+        if (move.value) moveToFolder(item, move.value.slice(1));
+      };
+      parts.push(move);
+    }
+    parts.push(smallButton("Rename", "", () => renameInLibrary(item)), smallButton("Delete", "", () => deleteFromLibrary(item)));
+    row.append(...parts);
     return row;
-  }));
-  renderPreviewButtons();
+  }));  renderPreviewButtons();
+}
+
+function moveToFolder(item, dir) {
+  if (folder.status !== "ready" || !folderItem(item)) return;
+  folderTask(async () => {
+    item.file = await folder.move(folderItem(item), dir);
+    item.name = baseOf(item.file);
+    await syncFolder();
+    setStatus(`Moved "${item.name}" to ${dir ? `"${dir}"` : `the top of "${folder.folder.name}"`}.`);
+  });
+}
+
+function newFolder() {
+  if (folder.status !== "ready") return;
+  const name = prompt(browser.dir ? `New folder inside "${browser.dir}"` : `New folder in "${folder.folder.name}"`);
+  if (name === null || !name.trim()) return;
+  folderTask(async () => {
+    browser.dir = await folder.makeFolder(name, browser.dir || "");
+    renderLibrary();
+    setStatus(`Made the folder "${browser.dir}".`);
+  });
+}
+
+function openBrowser() {
+  renderLibrary();
+  if (!$("browser").open) $("browser").showModal();
+  $("search").focus();
 }
 
 // Stars a pattern or changes its tags, in the browser's copy of the library and in the
@@ -1236,7 +1370,9 @@ function saveToLibrary(asNew) {
     Object.assign(existing, { name, pattern: TD3.copyPattern(state.pattern), saved: new Date().toISOString() });
     setStatus(folder.status === "ready" ? `Saved "${name}".` : `Saved "${name}" in this browser. Choose a library folder to keep it as a file.`);
   } else {
-    const item = { id: newId(), name, pattern: TD3.copyPattern(state.pattern), saved: new Date().toISOString() };
+    // A new one goes in the folder of the one it came from, or the one being browsed.
+    const from = library.find((entry) => entry.id === state.libraryId);
+    const item = { id: newId(), name, pattern: TD3.copyPattern(state.pattern), saved: new Date().toISOString(), dir: from?.file ? dirOf(from.file) : browser.dir || "" };
     library.unshift(item);
     state.libraryId = item.id;
     setStatus(folder.status === "ready" ? `Saved "${name}" in the library.` : `Saved "${name}" in this browser. Choose a library folder to keep it as a file.`);
@@ -1251,11 +1387,11 @@ function saveToLibrary(asNew) {
     if (folder.status !== "ready") return;
     const entry = library.find((item) => item.id === state.libraryId);
     // A renamed pattern gets a file under its new name; the old file goes.
-    if (entry?.file && entry.file !== name && folderItem(entry)) {
+    if (entry?.file && baseOf(entry.file) !== name && folderItem(entry)) {
       entry.file = await folder.rename(folderItem(entry), name);
-      entry.name = entry.file;
-      state.name = entry.file;
-      $("name").value = entry.file;
+      entry.name = baseOf(entry.file);
+      state.name = entry.name;
+      $("name").value = entry.name;
       save();
     }
     if (entry?.file) await writeLibraryFile(entry.file, entry.pattern);
@@ -1341,7 +1477,7 @@ function renameInLibrary(item) {
   if (item.file && folderItem(item)) {
     folderTask(async () => {
       item.file = await folder.rename(folderItem(item), item.name);
-      item.name = item.file;
+      item.name = baseOf(item.file);
       await syncFolder();
     });
   }
@@ -1425,6 +1561,7 @@ async function importFile(file) {
 const folder = SoundFolder.create({
   db: "td3-grid-folder",
   extension: ".syx",
+  deep: true, // Folders inside the library folder are part of it.
   check(bytes) {
     if (!firstPattern(bytes)) throw new Error("No TD-3 pattern in this file.");
   },
@@ -1449,18 +1586,17 @@ function firstPattern(bytes) {
 function renderLibraryFolder() {
   const ready = folder.status === "ready";
   LibraryButton.render($("folder-choose"), $("library-where"), folder.status, folder.folder?.name);
-  $("library-place").textContent = ready ? `in "${folder.folder.name}"` : "in this browser";
+  $("library-place").textContent = ready ? `In "${folder.folder.name}"` : "In this browser. Choose a library folder in Browse library to keep patterns as files.";
+  $("browser-place").textContent = ready ? `"${folder.folder.name}"` : folder.status === "permission" ? `"${folder.folder?.name}" needs allowing again` : "In this browser, no folder chosen";
+  $("browser-folder").textContent = ready ? "Change library folder\u2026" : folder.status === "permission" ? "Allow library folder" : "Choose library folder\u2026";
   $("folder-refresh").disabled = !ready;
 }
 
 // The folder's file for a library pattern, if it has one.
 const folderItem = (entry) => (entry.file ? folder.items.find((item) => item.name === entry.file) : null);
 
-async function writeLibraryFile(name, pattern) {
-  const handle = await folder.folder.getFileHandle(`${name}.syx`, { create: true });
-  const writable = await handle.createWritable();
-  await writable.write(new Uint8Array(TD3.encode(pattern, state.group, state.slot)));
-  await writable.close();
+async function writeLibraryFile(path, pattern) {
+  await folder.write(path, new Uint8Array(TD3.encode(pattern, state.group, state.slot)));
 }
 
 // Writes patterns that aren't in the folder yet, then reads the library back from it.
@@ -1470,7 +1606,8 @@ async function syncFolder() {
   for (const entry of library) {
     if (entry.file && folderItem(entry)) continue;
     if (entry.file) continue; // Its file was deleted outside the page, so it goes.
-    entry.file = await folder.add(entry.name, TD3.encode(entry.pattern, state.group, state.slot), { id: entry.id });
+    entry.file = await folder.add(entry.name, TD3.encode(entry.pattern, state.group, state.slot), { id: entry.id }, entry.dir || "");
+    delete entry.dir;
   }
   await folder.refresh();
   const next = [];
@@ -1478,7 +1615,7 @@ async function syncFolder() {
     const pattern = firstPattern(item.bytes);
     if (!pattern) continue;
     const known = library.find((entry) => entry.file === item.name)
-      || library.find((entry) => !entry.file && entry.name === item.name);
+      || (!dirOf(item.name) && library.find((entry) => !entry.file && entry.name === item.name));
     let id = folder.info[item.name]?.id || known?.id || newId();
     if (ids.has(id)) id = newId();
     ids.add(id);
@@ -1487,7 +1624,7 @@ async function syncFolder() {
     const info = folder.info[item.name];
     const marks = "favourite" in info || "tags" in info ? starAndTags(info) : starAndTags(known);
     folder.info[item.name] = { ...info, favourite: Boolean(marks.favourite), tags: marks.tags || "" };
-    next.push({ id, name: item.name, pattern, saved: new Date(item.modified || Date.now()).toISOString(), file: item.name, ...marks });
+    next.push({ id, name: baseOf(item.name), pattern, saved: new Date(item.modified || Date.now()).toISOString(), file: item.name, ...marks });
   }
   await folder.saveInfo();
   library = next;
@@ -1508,7 +1645,7 @@ async function folderTask(task) {
 const storeLibrary = () => folderTask(syncFolder);
 
 function bindFolder() {
-  $("folder-choose").onclick = () => folderTask(async () => {
+  const chooseFolder = () => folderTask(async () => {
     const before = library.filter((entry) => !entry.file).length;
     if (await folder.choose({ another: folder.status === "ready" }) && folder.status === "ready") {
       await syncFolder();
@@ -1516,13 +1653,14 @@ function bindFolder() {
       setStatus(`Your library is in "${folder.folder.name}": ${library.length} pattern${library.length === 1 ? "" : "s"}.${copied}`);
     }
   });
+  $("folder-choose").onclick = chooseFolder;
+  $("browser-folder").onclick = chooseFolder;
+  $("browse").onclick = openBrowser;
+  $("browser-close").onclick = () => $("browser").close();
+  $("browser-new-folder").onclick = newFolder;
   $("folder-refresh").onclick = () => folderTask(syncFolder);
-  // Saved patterns, beside Save, goes to the library list.
-  $("load-pattern").onclick = () => {
-    $("library-title").scrollIntoView({ block: "start" });
-    $("search").focus();
-    setStatus(library.length ? "Click a pattern in the library to load it into the grid." : "No saved patterns yet. Save to library, under This pattern, adds the grid's.");
-  };
+  // Saved patterns, beside Save, opens the library window.
+  $("load-pattern").onclick = openBrowser;
   folderTask(async () => {
     await folder.restore();
     await syncFolder();

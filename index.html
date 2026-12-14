@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TD-3 Grid</title>
-<link rel="stylesheet" href="style.css?v=202611261900">
+<link rel="stylesheet" href="style.css?v=202612140500">
 <script>
   // Set before the page draws, so it doesn't flash the other theme.
   try { if ((localStorage.getItem("midi-grids-theme") || localStorage.getItem("td3-grid-theme")) === "light") document.documentElement.dataset.theme = "light"; } catch {}
@@ -162,17 +162,15 @@
     </section>
 
     <section class="card library" aria-labelledby="library-title">
-      <h2 id="library-title">Library <small id="library-place" class="muted">in this browser</small></h2>
-      <input id="search" type="search" placeholder="Search names and tags" aria-label="Search the library">
-      <div id="library-tags" class="tag-bar library-tags" role="group" aria-label="Show only favourite patterns, or those with a tag"></div>
-      <ul id="library" class="library-list"></ul>
-      <p id="library-empty" class="muted"></p>
+      <div class="library-head">
+        <h2 id="library-title">Favourites</h2>
+        <button id="browse" class="primary" type="button" title="Opens the library, with its folders, to find, load and organise patterns" data-icon="library">Browse library&hellip;</button>
+      </div>
+      <p id="library-place" class="muted library-place">In this browser</p>
+      <ul id="favourites" class="library-list favourites"></ul>
+      <p id="favourites-empty" class="muted"></p>
       <div class="row">
         <button id="export-syx" type="button" title="Downloads the grid's pattern as a .syx file for the chosen place on the TD-3">Download .syx</button>
-        <button id="export" type="button" title="Downloads the whole library as a file">Back up</button>
-        <button id="import" type="button" title="Adds patterns from a library backup or .syx file">Import</button>
-        <button id="folder-refresh" type="button" title="Looks at the library folder again, after adding files to it">Refresh</button>
-        <input id="import-file" type="file" accept=".json,.syx,application/json" hidden>
       </div>
     </section>
 
@@ -188,6 +186,34 @@
   <div class="row end">
     <button id="confirm-cancel" type="button">Cancel</button>
     <button id="confirm-ok" class="primary" type="button">Replace</button>
+  </div>
+</dialog>
+
+<dialog id="browser" class="browser" aria-labelledby="browser-title">
+  <div class="browser-head">
+    <h2 id="browser-title">Library</h2>
+    <span id="browser-place" class="muted"></span>
+    <div class="spacer"></div>
+    <button id="browser-folder" type="button" data-icon="folder" title="Pick the library folder with the Mac's folder picker">Choose library folder&hellip;</button>
+    <button id="browser-close" type="button">Close</button>
+  </div>
+  <div class="browser-body">
+    <nav id="browser-tree" class="browser-tree" aria-label="Folders"></nav>
+    <div class="browser-main">
+      <div class="browser-tools">
+        <input id="search" type="search" placeholder="Search names and tags" aria-label="Search the library">
+        <button id="browser-new-folder" type="button" title="Makes a folder inside the one you're looking at">New folder</button>
+      </div>
+      <div id="library-tags" class="tag-bar library-tags" role="group" aria-label="Show only favourite patterns, or those with a tag"></div>
+      <p id="library-empty" class="muted"></p>
+      <ul id="library" class="browser-list"></ul>
+    </div>
+  </div>
+  <div class="browser-foot">
+    <button id="export" type="button" title="Downloads the whole library as a file">Back up</button>
+    <button id="import" type="button" title="Adds patterns from a library backup or .syx file">Import</button>
+    <button id="folder-refresh" type="button" title="Looks at the library folder again, after adding files or folders to it">Refresh</button>
+    <input id="import-file" type="file" accept=".json,.syx,application/json" hidden>
   </div>
 </dialog>
 
@@ -238,8 +264,10 @@
     <ul>
       <li><b>Choose library folder</b>, at the end of the row with Save, picks where your library is kept: any folder on this computer, or one in Google Drive or the like to reach it from other computers too. Each pattern is kept there as its own .syx file, named after it, which other TD-3 tools can read. The page remembers the folder and saves there from then on. After Chrome restarts it may ask again: click <b>Allow library folder</b>. <b>Change library folder</b> moves to another one. The label beside it shows which folder is in use. Patterns you saved before choosing a folder are copied into it.</li>
       <li>The bar at the top shows the pattern's name, large. <b>Save</b> (Cmd+S) saves it again: to its .syx file if it came from one or was saved as one, or to its place in the library. The first time, and with <b>Save as&hellip;</b> (Cmd+Shift+S), the Mac's Save dialog asks for a name and a folder, starting in the library folder, then in wherever you saved last. <b>Open&hellip;</b> opens a TD-3 .syx file from anywhere.</li>
-      <li><b>This pattern</b> holds the grid's pattern's name. <b>Save to library</b> saves it under that name, and <b>Save as new</b> keeps the one it was loaded from too. Click a pattern in the library to load it, and Send it from there. <b>Rename</b> and <b>Delete</b> change its file too. <b>Refresh</b> shows files added to the folder since.</li>
-      <li>Click the star beside a pattern to make it a favourite, and <b>Tags</b> to give it tags, words or short phrases separated by commas, such as "acid, intro". Under the search, <b>&#9733; Favourites</b> and a button for each tag you use show only those patterns, and you can pick several tags to narrow it further. They're kept with the patterns in the library folder's library-info.json, and Song Grid's Add list shows and filters them the same way.</li>
+      <li><b>Browse library&hellip;</b>, or <b>Saved patterns</b> beside Save, opens the library in its own window. On the left are the library folder and the folders inside it; <b>All patterns</b> shows everything. Click a pattern's name to load it into the grid, or <b>Hear</b> to play it without loading. <b>Move to</b> puts it in another folder, and <b>New folder</b> makes one inside the folder you're looking at. Folders you make in Finder show up too, after <b>Refresh</b>. <b>Choose library folder&hellip;</b> in that window picks the folder with the Mac's folder picker.</li>
+      <li>The panel beside the grid lists your favourites, with their full names. Click one to load it.</li>
+      <li><b>This pattern</b> holds the grid's pattern's name. <b>Save to library</b> saves it under that name, in the folder it came from, and <b>Save as new</b> keeps the one it was loaded from too. <b>Rename</b> and <b>Delete</b> change its file too.</li>
+      <li>Click the star beside a pattern to make it a favourite, and <b>Tags</b> to give it tags, words or short phrases separated by commas, such as "acid, intro". Favourites show in the panel beside the grid. In the library window, under the search, <b>&#9733; Favourites</b> and a button for each tag you use show only those patterns, and you can pick several tags to narrow it further. They're kept with the patterns in the library folder's library-info.json, and Song Grid's Add list shows and filters them the same way.</li>
       <li>Song Grid lists every pattern in the library, by name, to use in a song.</li>
       <li><b>Back up</b> downloads the whole library as one file, and <b>Import</b> adds patterns from a backup or a .syx file. <b>Download .syx</b> saves the grid's pattern for the chosen place, for other SysEx tools.</li>
       <li><b>Hear</b> plays a pattern on the TD-3 without loading it into the grid. Click it again, or Stop, to stop. If the grid is already playing, the pattern takes over in time, and the grid's comes back when you stop hearing it.</li>
@@ -255,13 +283,13 @@
 <script src="sync.js?v=202611240920"></script>
 <script src="recorder.js?v=202611240920"></script>
 <script src="named-file.js?v=202611240920"></script>
-<script src="folder.js?v=202611240920"></script>
+<script src="folder.js?v=202612140500"></script>
 <script src="td3.js?v=202611251300"></script>
 <script src="pattern-clipboard.js?v=202611251530"></script>
 <script src="library-tags.js?v=202611261900"></script>
 <script src="library-button.js?v=202611261400"></script>
 <script src="grid-icons.js?v=202611261000"></script>
-<script src="app.js?v=202611261900"></script>
+<script src="app.js?v=202612140500"></script>
 <script>
   // The tools menu closes when you click elsewhere or press Escape.
   document.addEventListener("click", (event) => {

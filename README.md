@@ -27,6 +27,9 @@ never receives your patterns.
 - **Library folder:** keep patterns as .syx files in a folder you choose, on this computer
   or in Google Drive or the like, search them, and back them up to a file. Import backups and
   .syx files. The page remembers the folder, and Song Grid lists its patterns by name.
+- **Library window:** browse the library folder and the folders inside it, move patterns
+  between folders (drag them, or Move to) and make new folders. Favourites show in the panel
+  beside the grid, with their full names.
 - **Hear before loading:** play any library pattern on the TD-3 without changing
   the grid.
 - **Transfer:** read any of the TD-3's 64 patterns into the grid, send the grid's pattern

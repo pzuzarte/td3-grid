@@ -136,6 +136,32 @@ h2 small { font-weight: 400; }
 .card .name-field + .row { margin-top: 8px; }
 .library input[type="search"] { width: 100%; margin-top: 10px; }
 
+.library-head { display: flex; align-items: center; gap: 8px; }
+.library-head h2 { flex: 1; margin: 0; }
+.library-place { margin: 4px 0 0; font-size: 12px; }
+.library-list.favourites .load { white-space: normal; overflow-wrap: anywhere; line-height: 1.25; height: auto; min-height: 26px; padding: 3px 6px; }
+.library-list.favourites .load small { display: block; }
+.browser { width: min(1000px, calc(100vw - 32px)); height: min(720px, calc(100dvh - 32px)); padding: 0; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+.browser[open] { display: flex; flex-direction: column; }
+.browser-head, .browser-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+.browser-head h2 { margin: 0; font-size: 16px; }
+.browser-foot { border-top: 1px solid var(--line); border-bottom: 0; }
+.browser-body { display: flex; flex: 1; min-height: 0; }
+.browser-tree { width: 220px; flex: none; padding: 8px; overflow-y: auto; border-right: 1px solid var(--line); }
+.browser-tree button { display: flex; width: 100%; gap: 6px; height: auto; min-height: 28px; margin: 1px 0; text-align: left; background: none; border-color: transparent; }
+.browser-tree button span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.browser-tree button small { color: var(--muted); }
+.browser-tree button[aria-current="true"] { color: var(--accent); font-weight: 700; background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.browser-tree .drop { outline: 2px dashed var(--accent); }
+.browser-main { display: flex; flex: 1; flex-direction: column; min-width: 0; padding: 10px 14px; }
+.browser-tools { display: flex; gap: 8px; }
+.browser-tools input { flex: 1; }
+.browser-list { flex: 1; margin: 6px 0 0; padding: 0; overflow-y: auto; list-style: none; }
+.browser-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 4px 0; border-top: 1px solid var(--line); }
+.browser-list li.current .load { color: var(--accent); font-weight: 700; }
+.browser-list .load { flex: 1; min-width: 200px; height: auto; min-height: 28px; text-align: left; white-space: normal; overflow-wrap: anywhere; background: none; border-color: transparent; }
+.browser-list .load small { display: block; color: var(--muted); font-size: 11px; font-weight: 400; }
+.browser-list button:not(.load), .browser-list select { height: 26px; padding: 0 7px; font-size: 12px; }
 .library-list { max-height: 46vh; margin: 8px 0 0; padding: 0; overflow-y: auto; list-style: none; }
 .library-list li { display: flex; align-items: center; gap: 4px; padding: 3px 0; border-top: 1px solid var(--line); }
 .library-list li:first-child { border-top: 0; }
