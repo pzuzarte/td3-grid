@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TD-3 Grid</title>
-<link rel="stylesheet" href="style.css?v=202612140500">
+<link rel="stylesheet" href="style.css?v=202612140700">
 <script>
   // Set before the page draws, so it doesn't flash the other theme.
   try { if ((localStorage.getItem("midi-grids-theme") || localStorage.getItem("td3-grid-theme")) === "light") document.documentElement.dataset.theme = "light"; } catch {}
@@ -55,6 +55,7 @@
 <section class="bar name-bar" aria-label="This pattern's file">
   <span class="group-label">Pattern</span>
   <strong id="pattern-name" class="pattern-name untitled">Untitled</strong>
+  <button id="pattern-new" type="button" title="Start again with an empty, untitled pattern. If it has changes that aren't saved, it asks whether to save them first." data-icon="new">New</button>
   <button id="pattern-save" class="primary" type="button" title="Save this pattern again, to its .syx file or its place in the library (Cmd+S). The first time, it asks where." data-icon="save">Save</button>
   <button id="pattern-save-as" type="button" title="Save this pattern as a new .syx file, choosing its name and folder (Cmd+Shift+S)" data-icon="save-as">Save as&hellip;</button>
   <button id="pattern-open" type="button" title="Open a TD-3 .syx file from anywhere on this computer into the grid" data-icon="open">Open&hellip;</button>
@@ -264,6 +265,7 @@
     <ul>
       <li><b>Choose library folder</b>, at the end of the row with Save, picks where your library is kept: any folder on this computer, or one in Google Drive or the like to reach it from other computers too. Each pattern is kept there as its own .syx file, named after it, which other TD-3 tools can read. The page remembers the folder and saves there from then on. After Chrome restarts it may ask again: click <b>Allow library folder</b>. <b>Change library folder</b> moves to another one. The label beside it shows which folder is in use. Patterns you saved before choosing a folder are copied into it.</li>
       <li>The bar at the top shows the pattern's name, large. <b>Save</b> (Cmd+S) saves it again: to its .syx file if it came from one or was saved as one, or to its place in the library. The first time, and with <b>Save as&hellip;</b> (Cmd+Shift+S), the Mac's Save dialog asks for a name and a folder, starting in the library folder, then in wherever you saved last. <b>Open&hellip;</b> opens a TD-3 .syx file from anywhere.</li>
+      <li><b>New</b>, beside Save, starts again with an empty, untitled pattern. If the pattern has changes that aren't saved, it asks first: <b>Save first</b> saves them, <b>Don't save</b> throws them away, and <b>Cancel</b> leaves everything as it is. Undo brings the notes back.</li>
       <li><b>Browse library&hellip;</b>, or <b>Saved patterns</b> beside Save, opens the library in its own window. On the left are the library folder and the folders inside it; <b>All patterns</b> shows everything. Click a pattern's name to load it into the grid, or <b>Hear</b> to play it without loading. <b>Move to</b> puts it in another folder, and <b>New folder</b> makes one inside the folder you're looking at. Folders you make in Finder show up too, after <b>Refresh</b>. <b>Choose library folder&hellip;</b> in that window picks the folder with the Mac's folder picker.</li>
       <li>The panel beside the grid lists your favourites, with their full names. Click one to load it.</li>
       <li><b>This pattern</b> holds the grid's pattern's name. <b>Save to library</b> saves it under that name, in the folder it came from, and <b>Save as new</b> keeps the one it was loaded from too. <b>Rename</b> and <b>Delete</b> change its file too.</li>
@@ -289,7 +291,8 @@
 <script src="library-tags.js?v=202611261900"></script>
 <script src="library-button.js?v=202611261400"></script>
 <script src="grid-icons.js?v=202611261000"></script>
-<script src="app.js?v=202612140500"></script>
+<script src="new-work.js?v=202612140700"></script>
+<script src="app.js?v=202612140600"></script>
 <script>
   // The tools menu closes when you click elsewhere or press Escape.
   document.addEventListener("click", (event) => {

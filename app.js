@@ -122,6 +122,7 @@ function restore() {
   if (typeof saved.keyOff === "boolean") state.keyOff = saved.keyOff;
   if (typeof saved.outputName === "string") state.outputName = saved.outputName;
   if (typeof saved.fileKey === "string") state.fileKey = saved.fileKey;
+  if (typeof saved.savedAs === "string") state.savedAs = saved.savedAs;
   library = cleanLibrary(readJson(LIBRARY_KEY, []));
 }
 
@@ -644,6 +645,7 @@ function onRead() {
     change(pattern, `Read ${place()} from the TD-3. Undo brings back what was in the grid.`);
     state.name = place();
     state.libraryId = null;
+    markSaved();
     $("name").value = state.name;
     save();
   });
@@ -1358,6 +1360,7 @@ function loadFromLibrary(item) {
   state.name = item.name;
   state.libraryId = item.id;
   state.fileKey = null;
+  markSaved();
   $("name").value = item.name;
   save();
   renderLibrary();
@@ -1379,6 +1382,7 @@ function saveToLibrary(asNew) {
   }
   state.name = name;
   state.fileKey = null;
+  markSaved();
   $("name").value = name;
   saveLibrary();
   save();
@@ -1410,6 +1414,37 @@ const patternFiles = NamedFile.create({
 const patternBytes = () => new Uint8Array(TD3.encode(state.pattern, state.group, state.slot));
 const startFolder = () => (folder.status === "ready" ? folder.folder : undefined);
 
+/* New starts again with an empty, untitled pattern. If the pattern has changes that
+   aren't saved, it asks first, as every grid does. */
+const patternSignature = () => JSON.stringify(TD3.cleanPattern(state.pattern));
+const blankSignature = () => JSON.stringify(TD3.cleanPattern(TD3.emptyPattern()));
+const markSaved = () => { state.savedAs = patternSignature(); };
+const patternUnsaved = () => patternSignature() !== blankSignature() && state.savedAs !== patternSignature();
+
+function newPattern() {
+  return NewWork.run({
+    unsaved: patternUnsaved(),
+    what: state.name ? `"${state.name}" has changes that aren't saved yet.` : "This pattern isn't saved yet.",
+    lose: "New empties the grid and takes off the pattern's name, to start again. Undo brings the notes back.",
+    saveLabel: state.fileKey || state.libraryId ? "Save first" : "Save as\u2026",
+    save: async () => {
+      await savePatternFile();
+      return !patternUnsaved();
+    },
+    start: () => {
+      stopIfPlaying();
+      change(TD3.emptyPattern(), "New: an empty, untitled pattern. Save asks where to save it. Undo brings back the notes.");
+      state.name = "";
+      state.libraryId = null;
+      state.fileKey = null;
+      state.savedAs = null;
+      $("name").value = "";
+      save();
+      renderLibrary();
+    },
+  });
+}
+
 async function savePatternFile({ asNew = false } = {}) {
   if (!asNew && !state.fileKey && state.libraryId && library.some((item) => item.id === state.libraryId)) {
     saveToLibrary(false);
@@ -1433,6 +1468,7 @@ async function savePatternFile({ asNew = false } = {}) {
     }
     state.name = saved.name;
     state.libraryId = null;
+    markSaved();
     $("name").value = saved.name;
     save();
     renderLibrary();
@@ -1462,6 +1498,7 @@ async function openPatternFile() {
     state.name = opened.name;
     state.libraryId = null;
     state.fileKey = key;
+    markSaved();
     $("name").value = opened.name;
     save();
     renderLibrary();
@@ -1832,6 +1869,7 @@ function bindControls() {
 
   $("name").onchange = () => { state.name = $("name").value.trim(); save(); };
   $("save").onclick = () => saveToLibrary(false);
+  $("pattern-new").onclick = newPattern;
   $("pattern-save").onclick = () => savePatternFile();
   $("grid-title").onclick = renamePattern;
   $("pattern-save-as").onclick = () => savePatternFile({ asNew: true });

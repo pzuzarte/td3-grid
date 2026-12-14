@@ -276,3 +276,7 @@ h2 small { font-weight: 400; }
 
 /* Favourites and tags, under the search. See library-tags.js. */
 .library-tags { margin: 6px 0; }
+
+/* New's question: save first, don't save, or cancel. The same on every grid. */
+dialog.help.new-dialog { width: min(520px, calc(100vw - 32px)); height: fit-content; max-height: calc(100dvh - 32px); flex: none; }
+.new-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
