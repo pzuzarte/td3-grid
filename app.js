@@ -1368,17 +1368,21 @@ function loadFromLibrary(item) {
 
 function saveToLibrary(asNew) {
   const name = $("name").value.trim() || "Untitled";
-  const existing = !asNew && library.find((item) => item.id === state.libraryId);
+  // Save only writes over the pattern it came from when the name is the same. A changed
+  // name saves a new pattern, and the original stays as it was: Rename, in the library
+  // window, is the way to rename one.
+  const from = library.find((entry) => entry.id === state.libraryId);
+  const existing = !asNew && from && from.name === name ? from : null;
   if (existing) {
     Object.assign(existing, { name, pattern: TD3.copyPattern(state.pattern), saved: new Date().toISOString() });
     setStatus(folder.status === "ready" ? `Saved "${name}".` : `Saved "${name}" in this browser. Choose a library folder to keep it as a file.`);
   } else {
     // A new one goes in the folder of the one it came from, or the one being browsed.
-    const from = library.find((entry) => entry.id === state.libraryId);
     const item = { id: newId(), name, pattern: TD3.copyPattern(state.pattern), saved: new Date().toISOString(), dir: from?.file ? dirOf(from.file) : browser.dir || "" };
     library.unshift(item);
     state.libraryId = item.id;
-    setStatus(folder.status === "ready" ? `Saved "${name}" in the library.` : `Saved "${name}" in this browser. Choose a library folder to keep it as a file.`);
+    const kept = from && !asNew ? ` "${from.name}" is still there as it was.` : "";
+    setStatus(folder.status === "ready" ? `Saved "${name}" in the library as a new pattern.${kept}` : `Saved "${name}" in this browser. Choose a library folder to keep it as a file.${kept}`);
   }
   state.name = name;
   state.fileKey = null;
@@ -1390,14 +1394,6 @@ function saveToLibrary(asNew) {
   folderTask(async () => {
     if (folder.status !== "ready") return;
     const entry = library.find((item) => item.id === state.libraryId);
-    // A renamed pattern gets a file under its new name; the old file goes.
-    if (entry?.file && baseOf(entry.file) !== name && folderItem(entry)) {
-      entry.file = await folder.rename(folderItem(entry), name);
-      entry.name = baseOf(entry.file);
-      state.name = entry.name;
-      $("name").value = entry.name;
-      save();
-    }
     if (entry?.file) await writeLibraryFile(entry.file, entry.pattern);
     await syncFolder();
   });
@@ -1793,7 +1789,7 @@ function bindControls() {
   $("undo").onclick = () => undoRedo(state.undo, state.redo, "Undone.");
   $("redo").onclick = () => undoRedo(state.redo, state.undo, "Redone.");
   $("clear").onclick = () => change({ ...TD3.emptyPattern(), length: state.pattern.length, triplet: state.pattern.triplet },
-    "Cleared. Undo brings it back.");
+    "Cleared, keeping its name, so Save writes over it. New starts an untitled pattern instead. Undo brings it back.");
 
   const keyOff = (off, message) => {
     state.keyOff = off;

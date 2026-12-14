@@ -30,13 +30,14 @@ const SoundFolder = (() => {
   const join = (dir, name) => (dir ? `${dir}/${name}` : name);
 
   // With deep, files in folders inside it too, named by their path, and every folder's
-  // path added to folders. Folders starting with a dot are left out.
-  async function listFiles(directory, extension, { deep = false, prefix = "", folders = [] } = {}) {
+  // path added to folders. Folders starting with a dot are left out, and so are the
+  // top-level folders named in skip, such as Patterns and Backups.
+  async function listFiles(directory, extension, { deep = false, prefix = "", folders = [], skip = [] } = {}) {
     const files = [];
     for await (const [fileName, handle] of directory.entries()) {
       if (fileName.startsWith(".")) continue;
       if (handle.kind === "directory") {
-        if (!deep) continue;
+        if (!deep || (!prefix && skip.includes(fileName))) continue;
         folders.push(join(prefix, fileName));
         files.push(...await listFiles(handle, extension, { deep, prefix: join(prefix, fileName), folders }));
         continue;
@@ -80,7 +81,7 @@ const SoundFolder = (() => {
      missing, ready and unsupported. */
   /* With deep, the library takes in folders inside the folder too, and items are named
      by their path. */
-  function create({ db, extension = ".syx", check, deep = false }) {
+  function create({ db, extension = ".syx", check, deep = false, skip = [] }) {
     const library = { folder: null, status: "none", items: [], info: {}, skipped: 0, folders: [] };
 
     library.supported = () => typeof window !== "undefined" && Boolean(window.showDirectoryPicker);
@@ -88,7 +89,7 @@ const SoundFolder = (() => {
     library.refresh = async () => {
       try {
         const folders = [];
-        const files = await listFiles(library.folder, extension, { deep, folders });
+        const files = await listFiles(library.folder, extension, { deep, folders, skip });
         library.folders = folders.sort(byName);
         library.items = [];
         library.skipped = 0;
@@ -198,6 +199,12 @@ const SoundFolder = (() => {
       return path;
     };
 
+    // Writes new bytes over a sound's file, keeping its name.
+    library.update = async (item, bytes) => {
+      await writePath(item.name, bytes);
+      item.bytes = new Uint8Array(bytes);
+    };
+
     // Moves a file into another folder, "" for the top. Returns its new path.
     library.move = async (item, dir) => {
       if (dirOf(item.name) === dir) return item.name;
@@ -229,13 +236,14 @@ const SoundFolder = (() => {
       }
     };
 
-    // Files in a folder inside the library, such as backups.
-    library.subfolder = async (name) => {
+    // Files in a folder inside the library, such as backups, ending in the library's
+    // extension unless another is given.
+    library.subfolder = async (name, ending = extension) => {
       const directory = await library.folder.getDirectoryHandle(name, { create: true });
       return {
-        list: () => listFiles(directory, extension),
-        write: (fileName, bytes) => writeFile(directory, `${fileName}${extension}`, bytes),
-        remove: (fileName) => directory.removeEntry(`${fileName}${extension}`),
+        list: () => listFiles(directory, ending),
+        write: (fileName, bytes) => writeFile(directory, `${fileName}${ending}`, bytes),
+        remove: (fileName) => directory.removeEntry(`${fileName}${ending}`),
       };
     };
 

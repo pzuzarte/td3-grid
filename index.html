@@ -268,7 +268,7 @@
       <li><b>New</b>, beside Save, starts again with an empty, untitled pattern. If the pattern has changes that aren't saved, it asks first: <b>Save first</b> saves them, <b>Don't save</b> throws them away, and <b>Cancel</b> leaves everything as it is. Undo brings the notes back.</li>
       <li><b>Browse library&hellip;</b>, or <b>Saved patterns</b> beside Save, opens the library in its own window. On the left are the library folder and the folders inside it; <b>All patterns</b> shows everything. Click a pattern's name to load it into the grid, or <b>Hear</b> to play it without loading. <b>Move to</b> puts it in another folder, and <b>New folder</b> makes one inside the folder you're looking at. Folders you make in Finder show up too, after <b>Refresh</b>. <b>Choose library folder&hellip;</b> in that window picks the folder with the Mac's folder picker.</li>
       <li>The panel beside the grid lists your favourites, with their full names. Click one to load it.</li>
-      <li><b>This pattern</b> holds the grid's pattern's name. <b>Save to library</b> saves it under that name, in the folder it came from, and <b>Save as new</b> keeps the one it was loaded from too. <b>Rename</b> and <b>Delete</b> change its file too.</li>
+      <li><b>This pattern</b> holds the grid's pattern's name. <b>Save to library</b> saves it under that name, in the folder it came from. With the same name as the pattern it was loaded from, it writes over that one; with a different name, it saves a new pattern and the original stays as it was. <b>Save as new</b> always keeps the original. To rename a pattern, use <b>Rename</b> in the library window, which, like <b>Delete</b>, changes its file too.</li>
       <li>Click the star beside a pattern to make it a favourite, and <b>Tags</b> to give it tags, words or short phrases separated by commas, such as "acid, intro". Favourites show in the panel beside the grid. In the library window, under the search, <b>&#9733; Favourites</b> and a button for each tag you use show only those patterns, and you can pick several tags to narrow it further. They're kept with the patterns in the library folder's library-info.json, and Song Grid's Add list shows and filters them the same way.</li>
       <li>Song Grid lists every pattern in the library, by name, to use in a song.</li>
       <li><b>Back up</b> downloads the whole library as one file, and <b>Import</b> adds patterns from a backup or a .syx file. <b>Download .syx</b> saves the grid's pattern for the chosen place, for other SysEx tools.</li>
@@ -285,14 +285,14 @@
 <script src="sync.js?v=202611240920"></script>
 <script src="recorder.js?v=202611240920"></script>
 <script src="named-file.js?v=202611240920"></script>
-<script src="folder.js?v=202612140500"></script>
+<script src="folder.js?v=202612141000"></script>
 <script src="td3.js?v=202611251300"></script>
 <script src="pattern-clipboard.js?v=202611251530"></script>
 <script src="library-tags.js?v=202611261900"></script>
 <script src="library-button.js?v=202611261400"></script>
 <script src="grid-icons.js?v=202611261000"></script>
 <script src="new-work.js?v=202612140700"></script>
-<script src="app.js?v=202612140600"></script>
+<script src="app.js?v=202612141100"></script>
 <script>
   // The tools menu closes when you click elsewhere or press Escape.
   document.addEventListener("click", (event) => {
