@@ -822,7 +822,10 @@ function followSong() {
     return false;
   }
   const bar = song.bar;
-  const cue = Sync.songCue(song, bar);
+  // A change made in Song Grid while the song plays is taken up as a cue from this bar.
+  // TD-3 patterns are a bar long at most, so they start again at a bar.
+  const live = Sync.songLive(song, bar);
+  const cue = Sync.songCue(song, bar) || live;
   // Song Grid's mute and solo buttons can silence this grid from any bar.
   if (!cue) {
     song.muted = song.off || Sync.songSilenced(song);
